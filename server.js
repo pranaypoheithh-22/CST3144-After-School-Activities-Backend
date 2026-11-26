@@ -14,11 +14,15 @@ const express = require("express");
 const cors = require("cors");
 const { MongoClient } = require("mongodb");
 
+// Import path for static images
+const path = require("path");
+
 // Create Express application
 const app = express();
 
 // Server port
 const PORT = process.env.PORT || 3000;
+
 
 // =========================================
 // MIDDLEWARE
@@ -42,6 +46,29 @@ app.use((req, res, next) => {
     next();
 
 });
+
+
+// =========================================
+// STATIC IMAGE MIDDLEWARE
+// =========================================
+
+// Serve lesson images from public/images
+app.use(
+    "/images",
+    express.static(
+        path.join(__dirname, "public", "images")
+    )
+);
+
+// Return 404 when an image does not exist
+app.use("/images", (req, res) => {
+
+    res.status(404).json({
+        message: "Image not found"
+    });
+
+});
+
 
 // =========================================
 // ADMIN AUTHENTICATION
@@ -70,6 +97,7 @@ function requireAdmin(req, res, next) {
 
 }
 
+
 // =========================================
 // MONGODB CONNECTION
 // =========================================
@@ -82,6 +110,7 @@ const client = new MongoClient(
     }
 );
 
+
 // =========================================
 // GET / - TEST BACKEND
 // =========================================
@@ -93,6 +122,7 @@ app.get("/", (req, res) => {
     });
 
 });
+
 
 // =========================================
 // GET /lessons
@@ -132,6 +162,7 @@ app.get("/lessons", async (req, res) => {
 
 });
 
+
 // =========================================
 // POST /orders
 // Save bookings and reduce spaces
@@ -145,6 +176,7 @@ app.post("/orders", async (req, res) => {
         phone,
         lessonIds
     } = req.body || {};
+
 
     // =====================================
     // VALIDATE BOOKING INFORMATION
@@ -179,6 +211,7 @@ app.post("/orders", async (req, res) => {
 
     }
 
+
     // =====================================
     // COUNT SELECTED LESSONS
     // =====================================
@@ -196,6 +229,7 @@ app.post("/orders", async (req, res) => {
         );
 
     }
+
 
     // =====================================
     // START MONGODB TRANSACTION
@@ -225,7 +259,11 @@ app.post("/orders", async (req, res) => {
                     ...quantities.keys()
                 ];
 
-                // Retrieve selected lessons
+
+                // =================================
+                // RETRIEVE SELECTED LESSONS
+                // =================================
+
                 const lessons = await lessonsCollection
                     .find(
                         {
@@ -238,6 +276,7 @@ app.post("/orders", async (req, res) => {
                         }
                     )
                     .toArray();
+
 
                 // =================================
                 // CHECK LESSONS EXIST
@@ -256,6 +295,7 @@ app.post("/orders", async (req, res) => {
                     throw error;
 
                 }
+
 
                 // =================================
                 // CALCULATE TOTAL PRICE
@@ -277,6 +317,7 @@ app.post("/orders", async (req, res) => {
                     },
                     0
                 );
+
 
                 // =================================
                 // UPDATE AVAILABLE SPACES
@@ -313,6 +354,7 @@ app.post("/orders", async (req, res) => {
 
                         );
 
+
                     // Reject overbooking
                     if (result.matchedCount !== 1) {
 
@@ -327,6 +369,7 @@ app.post("/orders", async (req, res) => {
                     }
 
                 }
+
 
                 // =================================
                 // CREATE BOOKING DOCUMENT
@@ -346,6 +389,7 @@ app.post("/orders", async (req, res) => {
 
                 };
 
+
                 // =================================
                 // SAVE ORDER TO MONGODB
                 // =================================
@@ -358,7 +402,11 @@ app.post("/orders", async (req, res) => {
                         }
                     );
 
-                // Return booking details
+
+                // =================================
+                // RETURN BOOKING DETAILS
+                // =================================
+
                 return {
 
                     orderId: result.insertedId,
@@ -369,6 +417,7 @@ app.post("/orders", async (req, res) => {
 
             }
         );
+
 
         // =====================================
         // SUCCESSFUL BOOKING
@@ -402,12 +451,13 @@ app.post("/orders", async (req, res) => {
 
     } finally {
 
-        // Close transaction session
+        // Close MongoDB session
         await session.endSession();
 
     }
 
 });
+
 
 // =========================================
 // PUT /lessons/:id
@@ -431,6 +481,7 @@ app.put(
             const change =
                 req.body?.change;
 
+
             // =================================
             // VALIDATE REQUEST
             // =================================
@@ -448,11 +499,16 @@ app.put(
 
             }
 
-            // Access lessons collection
+
+            // =================================
+            // ACCESS LESSONS COLLECTION
+            // =================================
+
             const collection =
                 req.app.locals.db.collection(
                     "lessons"
                 );
+
 
             // =================================
             // PREVENT INVALID SPACE VALUES
@@ -465,6 +521,7 @@ app.put(
                 change === -1
                     ? { $gt: 0 }
                     : { $lt: 5 };
+
 
             // =================================
             // UPDATE LESSON
@@ -486,6 +543,7 @@ app.put(
                     }
 
                 );
+
 
             // =================================
             // CHECK UPDATE RESULT
@@ -510,6 +568,7 @@ app.put(
 
             }
 
+
             // =================================
             // RETRIEVE UPDATED LESSON
             // =================================
@@ -528,6 +587,7 @@ app.put(
                     }
 
                 );
+
 
             // Return updated information
             res.json({
@@ -554,6 +614,7 @@ app.put(
 
     }
 );
+
 
 // =========================================
 // START SERVER
@@ -608,5 +669,9 @@ async function startServer() {
 
 }
 
-// Start application
+
+// =========================================
+// RUN SERVER
+// =========================================
+
 startServer();
