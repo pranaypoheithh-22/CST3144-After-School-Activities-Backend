@@ -1,40 +1,37 @@
 
 /*
 =========================================
-CST3144 - After School Activities
+LearnHub - CST3144 Full Stack Coursework
 Express.js Backend Server
 =========================================
 */
 
-// Load environment variables
+// =========================================
+// 1. IMPORTS AND CONFIGURATION
+// =========================================
+
 require("dotenv").config();
 
-// Import required packages
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const { MongoClient } = require("mongodb");
 
-// Import path for static images
-const path = require("path");
-
-// Create Express application
 const app = express();
 
-// Server port
 const PORT = process.env.PORT || 3000;
 
-
 // =========================================
-// MIDDLEWARE
+// 2. MIDDLEWARE
 // =========================================
 
-// Allow frontend requests
+// Allow requests from the Vue frontend
 app.use(cors());
 
-// Allow JSON request bodies
+// Parse incoming JSON data
 app.use(express.json());
 
-// Log incoming API requests
+// Log incoming requests
 app.use((req, res, next) => {
 
     const currentTime = new Date().toISOString();
@@ -47,9 +44,8 @@ app.use((req, res, next) => {
 
 });
 
-
 // =========================================
-// STATIC IMAGE MIDDLEWARE
+// 3. STATIC IMAGE MIDDLEWARE
 // =========================================
 
 // Serve lesson images from public/images
@@ -60,7 +56,7 @@ app.use(
     )
 );
 
-// Return 404 when an image does not exist
+// Return 404 for missing lesson images
 app.use("/images", (req, res) => {
 
     res.status(404).json({
@@ -69,21 +65,16 @@ app.use("/images", (req, res) => {
 
 });
 
-
 // =========================================
-// ADMIN AUTHENTICATION
+// 4. ADMIN AUTHENTICATION
 // =========================================
 
-// Protect administrator-only routes
 function requireAdmin(req, res, next) {
 
-    // Secret key stored in .env
     const adminKey = process.env.ADMIN_API_KEY;
 
-    // Key provided in the request header
     const providedKey = req.get("x-admin-key");
 
-    // Reject requests without a valid key
     if (!adminKey || providedKey !== adminKey) {
 
         return res.status(401).json({
@@ -92,17 +83,14 @@ function requireAdmin(req, res, next) {
 
     }
 
-    // Continue to the protected route
     next();
 
 }
 
-
 // =========================================
-// MONGODB CONNECTION
+// 5. MONGODB CONNECTION
 // =========================================
 
-// Create MongoDB Atlas client
 const client = new MongoClient(
     process.env.MONGODB_URI,
     {
@@ -110,9 +98,9 @@ const client = new MongoClient(
     }
 );
 
-
 // =========================================
-// GET / - TEST BACKEND
+// 6. GET /
+// CHECK BACKEND STATUS
 // =========================================
 
 app.get("/", (req, res) => {
@@ -123,29 +111,25 @@ app.get("/", (req, res) => {
 
 });
 
-
 // =========================================
-// GET /lessons
-// Retrieve all lessons from MongoDB
+// 7. GET /lessons
+// RETRIEVE ALL LESSONS
 // =========================================
 
 app.get("/lessons", async (req, res) => {
 
     try {
 
-        // Access lessons collection
         const collection =
             req.app.locals.db.collection("lessons");
 
-        // Retrieve lessons in ID order
         const lessons = await collection
             .find({})
             .project({ _id: 0 })
             .sort({ id: 1 })
             .toArray();
 
-        // Return lessons as JSON
-        res.json(lessons);
+        res.status(200).json(lessons);
 
     } catch (error) {
 
@@ -162,21 +146,18 @@ app.get("/lessons", async (req, res) => {
 
 });
 
-
 // =========================================
-// POST /orders
-// Save bookings and reduce spaces
+// 8. POST /orders
+// CREATE BOOKINGS
 // =========================================
 
 app.post("/orders", async (req, res) => {
 
-    // Get information from frontend
     const {
         name,
         phone,
         lessonIds
     } = req.body || {};
-
 
     // =====================================
     // VALIDATE BOOKING INFORMATION
@@ -211,13 +192,9 @@ app.post("/orders", async (req, res) => {
 
     }
 
-
     // =====================================
-    // COUNT SELECTED LESSONS
+    // COUNT BOOKED LESSON QUANTITIES
     // =====================================
-
-    // A customer may book multiple spaces
-    // for the same lesson.
 
     const quantities = new Map();
 
@@ -230,16 +207,14 @@ app.post("/orders", async (req, res) => {
 
     }
 
-
     // =====================================
-    // START MONGODB TRANSACTION
+    // START DATABASE TRANSACTION
     // =====================================
 
     const session = client.startSession();
 
     try {
 
-        // Access database collections
         const db = req.app.locals.db;
 
         const lessonsCollection =
@@ -248,17 +223,12 @@ app.post("/orders", async (req, res) => {
         const ordersCollection =
             db.collection("orders");
 
-        // All booking operations must succeed
-        // together or be rolled back.
-
         const booking = await session.withTransaction(
             async () => {
 
-                // Get unique lesson IDs
                 const uniqueIds = [
                     ...quantities.keys()
                 ];
-
 
                 // =================================
                 // RETRIEVE SELECTED LESSONS
@@ -276,7 +246,6 @@ app.post("/orders", async (req, res) => {
                         }
                     )
                     .toArray();
-
 
                 // =================================
                 // CHECK LESSONS EXIST
@@ -296,12 +265,10 @@ app.post("/orders", async (req, res) => {
 
                 }
 
-
                 // =================================
-                // CALCULATE TOTAL PRICE
+                // CALCULATE TOTAL FROM DATABASE
                 // =================================
 
-                // Read actual prices from MongoDB
                 const prices = new Map(
                     lessons.map(lesson => [
                         lesson.id,
@@ -318,18 +285,14 @@ app.post("/orders", async (req, res) => {
                     0
                 );
 
-
                 // =================================
-                // UPDATE AVAILABLE SPACES
+                // REDUCE LESSON AVAILABILITY
                 // =================================
 
                 for (
                     const [id, quantity]
                     of quantities
                 ) {
-
-                    // Only update when enough
-                    // spaces are still available.
 
                     const result =
                         await lessonsCollection.updateOne(
@@ -354,7 +317,6 @@ app.post("/orders", async (req, res) => {
 
                         );
 
-
                     // Reject overbooking
                     if (result.matchedCount !== 1) {
 
@@ -370,9 +332,8 @@ app.post("/orders", async (req, res) => {
 
                 }
 
-
                 // =================================
-                // CREATE BOOKING DOCUMENT
+                // PREPARE BOOKING DOCUMENT
                 // =================================
 
                 const order = {
@@ -389,9 +350,8 @@ app.post("/orders", async (req, res) => {
 
                 };
 
-
                 // =================================
-                // SAVE ORDER TO MONGODB
+                // SAVE ORDER
                 // =================================
 
                 const result =
@@ -401,11 +361,6 @@ app.post("/orders", async (req, res) => {
                             session
                         }
                     );
-
-
-                // =================================
-                // RETURN BOOKING DETAILS
-                // =================================
 
                 return {
 
@@ -418,9 +373,8 @@ app.post("/orders", async (req, res) => {
             }
         );
 
-
         // =====================================
-        // SUCCESSFUL BOOKING
+        // SUCCESS RESPONSE
         // =====================================
 
         res.status(201).json({
@@ -440,7 +394,6 @@ app.post("/orders", async (req, res) => {
             error.message
         );
 
-        // Return meaningful error status
         res.status(error.status || 500).json({
 
             message: error.status
@@ -451,20 +404,39 @@ app.post("/orders", async (req, res) => {
 
     } finally {
 
-        // Close MongoDB session
         await session.endSession();
 
     }
 
 });
 
-
 // =========================================
-// PUT /lessons/:id
-// ADMIN ONLY - Update available spaces
+// 9. PUT /lessons/:id
+// ADMINISTRATOR ONLY
 // =========================================
 
-// requireAdmin protects this route.
+// This endpoint supports:
+//
+// A. Changing spaces by +1 or -1
+//
+//    { "change": 1 }
+//    { "change": -1 }
+//
+// B. Setting spaces to a specific number
+//
+//    { "spaces": 5 }
+//
+// C. Updating lesson information
+//
+//    {
+//       "subject": "Science",
+//       "location": "Rose Hill",
+//       "price": 450,
+//       "spaces": 5,
+//       "icon": "fa fa-flask"
+//    }
+//
+// Admin authentication is required.
 
 app.put(
     "/lessons/:id",
@@ -473,101 +445,311 @@ app.put(
 
         try {
 
-            // Get lesson ID
-            const lessonId =
-                Number(req.params.id);
-
-            // Get requested change
-            const change =
-                req.body?.change;
-
-
             // =================================
-            // VALIDATE REQUEST
+            // VALIDATE LESSON ID
             // =================================
+
+            const lessonId = Number(req.params.id);
 
             if (
                 !Number.isInteger(lessonId) ||
-                !Number.isInteger(change) ||
-                ![-1, 1].includes(change)
+                lessonId <= 0
             ) {
 
                 return res.status(400).json({
-                    message:
-                        "Invalid lesson ID or space change"
+                    message: "Invalid lesson ID"
                 });
 
             }
 
+            // =================================
+            // VALIDATE REQUEST BODY
+            // =================================
 
-            // =================================
-            // ACCESS LESSONS COLLECTION
-            // =================================
+            const body = req.body;
+
+            if (
+                !body ||
+                typeof body !== "object" ||
+                Array.isArray(body) ||
+                Object.keys(body).length === 0
+            ) {
+
+                return res.status(400).json({
+                    message: "Invalid lesson update data"
+                });
+
+            }
 
             const collection =
-                req.app.locals.db.collection(
-                    "lessons"
+                req.app.locals.db.collection("lessons");
+
+            let updateOperation;
+
+            let filter = {
+                id: lessonId
+            };
+
+            let successMessage =
+                "Lesson updated successfully";
+
+            // =================================
+            // OPTION A: CHANGE SPACES BY +/-1
+            // =================================
+
+            if (
+                Object.prototype.hasOwnProperty.call(
+                    body,
+                    "change"
+                )
+            ) {
+
+                const keys = Object.keys(body);
+
+                // Do not combine "change" with
+                // other update fields.
+
+                if (
+                    keys.length !== 1 ||
+                    !Number.isInteger(body.change) ||
+                    ![-1, 1].includes(body.change)
+                ) {
+
+                    return res.status(400).json({
+                        message: "Invalid space change"
+                    });
+
+                }
+
+                const change = body.change;
+
+                // Prevent spaces below zero
+                // or above the current limit of 5.
+
+                filter.spaces =
+                    change === -1
+                        ? { $gt: 0 }
+                        : { $lt: 5 };
+
+                updateOperation = {
+                    $inc: {
+                        spaces: change
+                    }
+                };
+
+                successMessage =
+                    "Available spaces updated successfully";
+
+            } else {
+
+                // =================================
+                // OPTION B: UPDATE LESSON FIELDS
+                // =================================
+
+                const allowedFields = [
+                    "subject",
+                    "location",
+                    "price",
+                    "spaces",
+                    "icon"
+                ];
+
+                const providedFields = Object.keys(body);
+
+                // Reject unknown or protected fields
+                // such as _id or id.
+
+                const invalidField = providedFields.find(
+                    field => !allowedFields.includes(field)
                 );
 
+                if (invalidField) {
 
-            // =================================
-            // PREVENT INVALID SPACE VALUES
-            // =================================
+                    return res.status(400).json({
+                        message:
+                            `Field "${invalidField}" cannot be updated`
+                    });
 
-            // Maximum capacity is 5 spaces.
-            // Minimum availability is 0.
+                }
 
-            const spaceCondition =
-                change === -1
-                    ? { $gt: 0 }
-                    : { $lt: 5 };
+                const updates = {};
 
+                // =================================
+                // VALIDATE SUBJECT
+                // =================================
 
-            // =================================
-            // UPDATE LESSON
-            // =================================
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        body,
+                        "subject"
+                    )
+                ) {
 
-            const result =
-                await collection.updateOne(
+                    if (
+                        typeof body.subject !== "string" ||
+                        !body.subject.trim() ||
+                        body.subject.trim().length > 100
+                    ) {
 
-                    {
-                        id: lessonId,
+                        return res.status(400).json({
+                            message: "Invalid subject"
+                        });
 
-                        spaces: spaceCondition
-                    },
-
-                    {
-                        $inc: {
-                            spaces: change
-                        }
                     }
 
-                );
+                    updates.subject = body.subject.trim();
 
+                }
+
+                // =================================
+                // VALIDATE LOCATION
+                // =================================
+
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        body,
+                        "location"
+                    )
+                ) {
+
+                    if (
+                        typeof body.location !== "string" ||
+                        !body.location.trim() ||
+                        body.location.trim().length > 100
+                    ) {
+
+                        return res.status(400).json({
+                            message: "Invalid location"
+                        });
+
+                    }
+
+                    updates.location = body.location.trim();
+
+                }
+
+                // =================================
+                // VALIDATE PRICE
+                // =================================
+
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        body,
+                        "price"
+                    )
+                ) {
+
+                    if (
+                        typeof body.price !== "number" ||
+                        !Number.isFinite(body.price) ||
+                        body.price < 0
+                    ) {
+
+                        return res.status(400).json({
+                            message: "Invalid lesson price"
+                        });
+
+                    }
+
+                    updates.price = body.price;
+
+                }
+
+                // =================================
+                // VALIDATE SPACES
+                // =================================
+
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        body,
+                        "spaces"
+                    )
+                ) {
+
+                    if (
+                        !Number.isInteger(body.spaces) ||
+                        body.spaces < 0 ||
+                        body.spaces > 5
+                    ) {
+
+                        return res.status(400).json({
+                            message:
+                                "Spaces must be an integer between 0 and 5"
+                        });
+
+                    }
+
+                    updates.spaces = body.spaces;
+
+                }
+
+                // =================================
+                // VALIDATE ICON
+                // =================================
+
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        body,
+                        "icon"
+                    )
+                ) {
+
+                    if (
+                        typeof body.icon !== "string" ||
+                        !body.icon.trim() ||
+                        body.icon.trim().length > 100
+                    ) {
+
+                        return res.status(400).json({
+                            message: "Invalid lesson icon"
+                        });
+
+                    }
+
+                    updates.icon = body.icon.trim();
+
+                }
+
+                // Prepare MongoDB update
+                updateOperation = {
+                    $set: updates
+                };
+
+            }
 
             // =================================
-            // CHECK UPDATE RESULT
+            // UPDATE LESSON IN MONGODB
+            // =================================
+
+            const result = await collection.updateOne(
+                filter,
+                updateOperation
+            );
+
+            // =================================
+            // CHECK FOR FAILED UPDATE
             // =================================
 
             if (result.matchedCount === 0) {
 
-                const lesson =
-                    await collection.findOne({
-                        id: lessonId
+                const lesson = await collection.findOne({
+                    id: lessonId
+                });
+
+                if (!lesson) {
+
+                    return res.status(404).json({
+                        message: "Lesson not found"
                     });
 
-                return res.status(
-                    lesson ? 409 : 404
-                ).json({
+                }
 
-                    message: lesson
-                        ? "Cannot change spaces beyond the allowed limit"
-                        : "Lesson not found"
-
+                return res.status(409).json({
+                    message:
+                        "Cannot change spaces beyond the allowed limit"
                 });
 
             }
-
 
             // =================================
             // RETRIEVE UPDATED LESSON
@@ -588,12 +770,13 @@ app.put(
 
                 );
 
+            // =================================
+            // RETURN SUCCESS RESPONSE
+            // =================================
 
-            // Return updated information
-            res.json({
+            res.status(200).json({
 
-                message:
-                    "Available spaces updated successfully",
+                message: successMessage,
 
                 lesson: updatedLesson
 
@@ -615,9 +798,8 @@ app.put(
     }
 );
 
-
 // =========================================
-// START SERVER
+// 10. START SERVER
 // =========================================
 
 async function startServer() {
@@ -627,18 +809,17 @@ async function startServer() {
         // Connect to MongoDB Atlas
         await client.connect();
 
-        // Select database
+        // Select existing CST3144 database
         const db = client.db(
             process.env.DB_NAME
         );
 
-        // Verify MongoDB connection
+        // Check database connection
         await db.command({
             ping: 1
         });
 
-        // Make database available
-        // to Express routes
+        // Make database accessible to routes
         app.locals.db = db;
 
         console.log(
@@ -669,9 +850,5 @@ async function startServer() {
 
 }
 
-
-// =========================================
-// RUN SERVER
-// =========================================
-
+// Start LearnHub backend
 startServer();
