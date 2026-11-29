@@ -63,7 +63,7 @@
           }
         },
         "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/lessons",
+          "raw": "https://cst3144-after-school-activities-backend.onrender.com/orders",
           "protocol": "https",
           "host": [
             "cst3144-after-school-activities-backend",
@@ -71,7 +71,7 @@
             "com"
           ],
           "path": [
-            "lessons"
+            "orders"
           ]
         }
       },
@@ -84,12 +84,12 @@
         "header": [
           {
             "key": "x-admin-key",
-            "value": "e26888c95311ead8f1dc11e0a18a5e534e8a2fc0f82b0301580d3a600e4548ea"
+            "value": "{{adminApiKey}}"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"change\": 1\r\n}",
+          "raw": "{\r\n  \"teacher\": \"Aisha Khan\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -148,7 +148,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"name\": \"Test Student\",\r\n  \"phone\": \"51234567\",\r\n  \"lessonIds\": [1003, 1003, 1003, 1003, 1003, 1003]\r\n}",
+          "raw": "{\r\n  \"name\": \"Test Student\",\r\n  \"phone\": \"51234567\",\r\n  \"lessonIds\": [\r\n    1003, 1003, 1003, 1003, 1003,\r\n    1003, 1003, 1003, 1003, 1003,\r\n    1003\r\n  ]\r\n}",
           "options": {
             "raw": {
               "language": "json"
