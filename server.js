@@ -24,7 +24,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Maximum available spaces per lesson
-const MAX_SPACES = 10;
+const MAX_SPACES = 5;
 
 
 // =========================================
@@ -260,15 +260,13 @@ app.post("/orders", async (req, res) => {
         const booking = await session.withTransaction(
             async () => {
 
-                // Get selected unique lesson IDs
-                const uniqueIds = [
-                    ...quantities.keys()
-                ];
-
-
                 // =================================
                 // RETRIEVE SELECTED LESSONS
                 // =================================
+
+                const uniqueIds = [
+                    ...quantities.keys()
+                ];
 
                 const lessons = await lessonsCollection
                     .find(
@@ -341,7 +339,6 @@ app.post("/orders", async (req, res) => {
 
                     const result =
                         await lessonsCollection.updateOne(
-
                             {
                                 id: id,
 
@@ -349,17 +346,14 @@ app.post("/orders", async (req, res) => {
                                     $gte: quantity
                                 }
                             },
-
                             {
                                 $inc: {
                                     spaces: -quantity
                                 }
                             },
-
                             {
                                 session
                             }
-
                         );
 
 
@@ -487,7 +481,7 @@ A. Increase or decrease available spaces
 B. Set available spaces directly
 
 {
-    "spaces": 10
+    "spaces": 5
 }
 
 
@@ -498,7 +492,7 @@ C. Update lesson details
     "teacher": "Aisha Khan",
     "location": "Rose Hill",
     "price": 450,
-    "spaces": 10,
+    "spaces": 5,
     "icon": "fa fa-flask"
 }
 
@@ -602,7 +596,7 @@ app.put(
                 // =================================
 
                 // Available spaces must stay
-                // between 0 and 10.
+                // between 0 and 5.
 
                 filter.spaces =
                     change === -1
@@ -799,7 +793,7 @@ app.put(
 
                         return res.status(400).json({
                             message:
-                                "Spaces must be an integer between 0 and 10"
+                                `Spaces must be an integer between 0 and ${MAX_SPACES}`
                         });
 
                     }
@@ -897,17 +891,14 @@ app.put(
 
             const updatedLesson =
                 await collection.findOne(
-
                     {
                         id: lessonId
                     },
-
                     {
                         projection: {
                             _id: 0
                         }
                     }
-
                 );
 
 
