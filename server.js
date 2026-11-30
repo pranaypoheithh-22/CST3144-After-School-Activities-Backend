@@ -95,7 +95,6 @@ function requireAdmin(req, res, next) {
 
     }
 
-    // Continue to protected route
     next();
 
 }
@@ -130,7 +129,7 @@ app.get("/", (req, res) => {
 
 // =========================================
 // 7. GET /lessons
-// RETRIEVE ALL LESSONS
+// RETRIEVE AND SEARCH LESSONS
 // =========================================
 
 app.get("/lessons", async (req, res) => {
@@ -141,15 +140,78 @@ app.get("/lessons", async (req, res) => {
         const collection =
             req.app.locals.db.collection("lessons");
 
-        // Retrieve all lessons from MongoDB
+
+        // =====================================
+        // GET SEARCH QUERY FROM URL
+        // =====================================
+
+        // Example: /lessons?search=art
+
+        const search =
+            typeof req.query.search === "string"
+                ? req.query.search.trim().toLowerCase()
+                : "";
+
+
+        // =====================================
+        // RETRIEVE LESSONS FROM MONGODB
+        // =====================================
+
         const lessons = await collection
             .find({})
             .project({ _id: 0 })
             .sort({ id: 1 })
             .toArray();
 
-        // Return lessons as JSON
-        res.status(200).json(lessons);
+
+        // =====================================
+        // RETURN ALL LESSONS IF NO SEARCH
+        // =====================================
+
+        if (!search) {
+
+            return res.status(200).json(lessons);
+
+        }
+
+
+        // =====================================
+        // BACKEND SEARCH FUNCTIONALITY
+        // =====================================
+
+        // Search across:
+        // - Subject
+        // - Location
+        // - Teacher
+        // - Price
+        // - Available spaces
+
+        const filteredLessons = lessons.filter(lesson => {
+
+            const searchableFields = [
+                lesson.subject,
+                lesson.location,
+                lesson.teacher,
+                lesson.price,
+                lesson.spaces
+            ];
+
+            return searchableFields.some(value => {
+
+                return String(value ?? "")
+                    .toLowerCase()
+                    .includes(search);
+
+            });
+
+        });
+
+
+        // =====================================
+        // RETURN SEARCH RESULTS
+        // =====================================
+
+        res.status(200).json(filteredLessons);
 
     } catch (error) {
 
@@ -203,6 +265,7 @@ app.post("/orders", async (req, res) => {
         lessonIds.length > 0 &&
         lessonIds.every(Number.isInteger);
 
+
     if (
         !validName ||
         !validPhone ||
@@ -220,8 +283,8 @@ app.post("/orders", async (req, res) => {
     // COUNT SELECTED LESSON QUANTITIES
     // =====================================
 
-    // Customers can book more than one
-    // space for the same lesson.
+    // Customers can book multiple spaces
+    // for the same lesson.
 
     const quantities = new Map();
 
@@ -243,10 +306,8 @@ app.post("/orders", async (req, res) => {
 
     try {
 
-        // Access existing database
         const db = req.app.locals.db;
 
-        // Access collections
         const lessonsCollection =
             db.collection("lessons");
 
@@ -254,11 +315,12 @@ app.post("/orders", async (req, res) => {
             db.collection("orders");
 
 
-        // All booking operations must
-        // succeed together or be rolled back.
+        // Order creation and availability
+        // updates must succeed together.
 
         const booking = await session.withTransaction(
             async () => {
+
 
                 // =================================
                 // RETRIEVE SELECTED LESSONS
@@ -334,7 +396,7 @@ app.post("/orders", async (req, res) => {
                     of quantities
                 ) {
 
-                    // Update only if enough
+                    // Update only when enough
                     // spaces are available.
 
                     const result =
@@ -357,7 +419,10 @@ app.post("/orders", async (req, res) => {
                         );
 
 
-                    // Prevent overbooking
+                    // =================================
+                    // PREVENT OVERBOOKING
+                    // =================================
+
                     if (result.matchedCount !== 1) {
 
                         const error = new Error(
@@ -438,6 +503,7 @@ app.post("/orders", async (req, res) => {
             "Booking error:",
             error.message
         );
+
 
         // Return appropriate error status
         res.status(error.status || 500).json({
