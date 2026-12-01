@@ -2,76 +2,60 @@
 
 ## CST3144 Full Stack Development Coursework
 
-LearnHub is a full-stack after-school activities booking application developed for CST3144 coursework.
+LearnHub is an after-school activities booking application developed using Vue.js, Node.js, Express.js and MongoDB Atlas.
 
-This repository contains the backend application developed using Node.js, Express.js and MongoDB Atlas.
+This repository contains the backend server, which manages lessons, bookings, available spaces and enrolments.
 
-The backend connects the Vue.js frontend to MongoDB Atlas through a REST API. It retrieves lesson information, processes customer bookings, updates available spaces and provides administrator-protected lesson management.
+The backend communicates with the Vue.js frontend through a REST API.
 
-## Live Application
+## 1. Project Links
 
 **Backend GitHub Repository:**
 
 https://github.com/pranaypoheithh-22/CST3144-After-School-Activities-Backend
 
-**Live Backend (Render):**
-
-https://cst3144-after-school-activities-backend.onrender.com
-
-**GET All Lessons:**
-
-https://cst3144-after-school-activities-backend.onrender.com/lessons
-
 **Frontend GitHub Repository:**
 
 https://github.com/pranaypoheithh-22/CST3144-After-School-Activities-Frontend
 
-**Live Frontend (GitHub Pages):**
+**Live Frontend — GitHub Pages:**
 
 https://pranaypoheithh-22.github.io/CST3144-After-School-Activities-Frontend/
 
-## Technologies Used
+**Live Backend — Render:**
 
-- Node.js
-- Express.js
-- MongoDB Atlas
-- MongoDB Native Node.js Driver
-- JavaScript
-- CORS
-- dotenv
-- Git and GitHub
-- Render
-- Postman
+https://m01013276-learnhub-cst3144-qikr.onrender.com
 
-## Backend Features
+**Lessons API:**
 
-The backend provides:
+https://m01013276-learnhub-cst3144-qikr.onrender.com/lessons
 
-- REST API endpoints.
-- Lesson information retrieval.
-- Customer booking creation.
-- Customer information validation.
-- Automatic lesson availability updates.
-- Overbooking prevention.
-- MongoDB transactions.
-- Administrator-protected lesson updates.
-- Teacher information management.
-- Static lesson image serving.
-- HTTP request logging.
-- JSON error responses.
-- Communication with the Vue.js frontend.
+The Render URL includes student number M01013276, as required by the coursework.
 
-## MongoDB Database
+## 2. Technologies Used
 
-**Database Name:** CST3144
+- Node.js — Runs the backend server.
+- Express.js — Creates the REST API.
+- MongoDB Atlas — Stores lessons and bookings.
+- MongoDB Node.js Driver — Connects Express to MongoDB.
+- dotenv — Loads environment variables.
+- CORS — Allows frontend requests.
+- JavaScript — Implements backend functionality.
+- Git and GitHub — Version control.
+- Render — Backend deployment.
+- Postman — API testing.
 
-The application connects to MongoDB Atlas using the native MongoDB Node.js driver.
+## 3. MongoDB Database
 
-### 1. Lessons Collection
+**Production database:** CST3144
 
-The `lessons` collection stores information about available after-school lessons.
+**Development test database:** CST3144_PUT_TEST
 
-Each lesson contains:
+The backend uses two collections.
+
+### Lessons Collection
+
+The `lessons` collection stores:
 
 - id
 - subject
@@ -81,9 +65,7 @@ Each lesson contains:
 - spaces
 - icon
 
-The database currently contains 10 lessons.
-
-### Available Lessons
+There are 10 lessons:
 
 1. Art
 2. Mathematics
@@ -96,127 +78,99 @@ The database currently contains 10 lessons.
 9. Geography
 10. Dance
 
-The current implementation supports a maximum availability of 10 spaces per lesson.
+Each lesson initially has 5 available spaces.
 
-Available spaces decrease when customers successfully complete bookings.
+When a customer successfully books a lesson, the available spaces decrease.
 
-### 2. Orders Collection
+### Orders Collection
 
-The `orders` collection stores customer bookings.
+The `orders` collection stores customer booking information:
 
-Each order contains:
+- Booking ID
+- Customer name
+- Phone number
+- Selected lesson IDs
+- Total price
+- Creation date
 
-- _id
-- name
-- phone
-- lessonIds
-- total
-- createdAt
+New two-step bookings also store their status, token hash and confirmation expiry.
 
-Orders are saved in MongoDB Atlas when customers successfully complete checkout.
+Legacy orders created by the original checkout may not have a status field.
 
-## REST API Endpoints
+## 4. REST API Endpoints
 
-### 1. GET /
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Check backend status |
+| GET | `/lessons` | Retrieve lessons |
+| GET | `/lessons?search=Science` | Search lessons |
+| POST | `/orders` | Create or prepare a booking |
+| PUT | `/lessons/:id` | Confirm booking or update lesson information |
+| GET | `/enrolment/:lessonid` | Count confirmed enrolments |
+| GET | `/images/:filename` | Serve lesson images |
 
-**Purpose:** Check whether the backend server is running.
+### GET /lessons
 
-**Method:** GET
+Retrieves all lessons from MongoDB.
 
-**Endpoint:** `/`
+The backend returns the lesson information in JSON format.
 
-Example response:
+The frontend uses this information to display lesson cards.
 
-`{"message":"CST3144 Backend API is running"}`
+### Backend Search
 
-### 2. GET /lessons
+The backend supports searching lessons using:
 
-**Purpose:** Retrieve all lessons from MongoDB Atlas.
+`GET /lessons?search=Science`
 
-**Method:** GET
+It searches lesson subjects, locations, teachers, prices and available spaces.
 
-**Endpoint:** `/lessons`
+Matching lessons are returned to the frontend.
+
+### POST /orders
+
+Receives customer information and selected lesson IDs.
+
+Example two-step booking request:
+
+`{"name":"Test Student","phone":"51234567","lessonIds":[1001,1002],"bookingFlow":"two-step"}`
 
 The backend:
 
-1. Connects to the lessons collection.
-2. Retrieves the lesson documents.
-3. Sorts the lessons by ID.
-4. Returns the results as JSON.
+1. Validates customer information.
+2. Checks the selected lessons.
+3. Checks available spaces.
+4. Calculates the total price.
+5. Creates a pending order.
+6. Returns a booking ID and confirmation token.
 
-The Vue.js frontend uses this endpoint to display the lesson list.
+The backend also supports the original POST-only checkout for compatibility with older frontend versions.
 
-### 3. POST /orders
+### PUT /lessons/:id — Booking Confirmation
 
-**Purpose:** Create and save customer bookings.
+The updated Vue frontend confirms bookings using PUT.
 
-**Method:** POST
+Example request:
 
-**Endpoint:** `/orders`
+`PUT /lessons/1001`
 
-**Example request body:**
+Request body:
 
-`{"name":"Test Student","phone":"12345678","lessonIds":[1001,1002]}`
+`{"action":"confirm-booking","bookingId":"BOOKING_ID","confirmationToken":"CONFIRMATION_TOKEN"}`
 
-The backend performs the following operations:
+The backend verifies the booking and confirmation token.
 
-1. Receives the customer name, phone number and selected lesson IDs.
-2. Validates the customer information.
-3. Checks whether the selected lessons exist.
-4. Calculates the total price using lesson prices stored in MongoDB.
-5. Checks whether sufficient spaces are available.
-6. Decreases available spaces for the booked lessons.
-7. Saves the customer booking in the orders collection.
-8. Returns a booking confirmation containing the order ID and total price.
+It then confirms the order and decreases available spaces using a MongoDB transaction.
 
-### Booking Validation
+The process prevents the same booking confirmation from deducting spaces twice.
 
-The backend validates the following:
+If the booking cannot be completed, the transaction is rolled back.
 
-**Customer Name:**
-- Must contain letters and spaces only.
-- Cannot be empty.
+### PUT /lessons/:id — Administrator Updates
 
-**Phone Number:**
-- Must contain digits only.
-- Cannot be empty.
+Administrators can update lesson information.
 
-**Lesson IDs:**
-- Must be provided as an array.
-- Must contain at least one lesson ID.
-- Must contain integer lesson IDs.
-
-Invalid booking requests return HTTP 400.
-
-Requests exceeding the available spaces return HTTP 409.
-
-### MongoDB Transactions
-
-MongoDB transactions are used during booking operations.
-
-The transaction ensures that the lesson availability updates and order creation succeed together.
-
-If a booking cannot be completed, the transaction is rolled back.
-
-This helps prevent incomplete bookings and inconsistent availability.
-
-### 4. PUT /lessons/:id
-
-**Purpose:** Update lesson information.
-
-**Method:** PUT
-
-**Endpoint:** `/lessons/:id`
-
-Example endpoint:
-
-`/lessons/1003`
-
-This endpoint is protected by administrator authentication.
-
-### Updating Lesson Information
-
-The API supports updating the following fields:
+Supported fields:
 
 - subject
 - teacher
@@ -225,271 +179,183 @@ The API supports updating the following fields:
 - spaces
 - icon
 
-**Example request body:**
+They can also increase or decrease availability by one space.
 
-`{"subject":"Science","teacher":"Aisha Khan","location":"Rose Hill","price":450,"spaces":10,"icon":"fa fa-flask"}`
-
-### Updating Available Spaces
-
-The API supports two methods of changing lesson availability.
-
-**Method A — Increase or decrease spaces**
-
-Increase by one:
-
-`{"change":1}`
-
-Decrease by one:
+Examples:
 
 `{"change":-1}`
 
-**Method B — Set an exact number of spaces**
-
-Example:
+`{"change":1}`
 
 `{"spaces":5}`
 
-The current implementation allows available spaces between 0 and 10.
+Available spaces must remain between 0 and 5.
 
-Invalid values are rejected.
+Administrator requests require the `x-admin-key` HTTP header.
 
-If the lesson does not exist, the server returns HTTP 404.
+The administrator key is stored privately in the `ADMIN_API_KEY` environment variable.
 
-Requests exceeding the permitted availability limits are rejected.
+### GET /enrolment/:lessonid
 
-### Administrator Authentication
-
-The PUT endpoint requires an administrator API key.
-
-Requests must include the following HTTP header:
-
-**Header name:** `x-admin-key`
-
-**Header value:** The administrator API key configured on the backend.
-
-The administrator key is stored in the `ADMIN_API_KEY` environment variable.
-
-The actual key must never be included in source code or committed to GitHub.
-
-Unauthorized requests return HTTP 401.
-
-### 5. GET /images/:filename
-
-**Purpose:** Serve lesson images.
-
-**Method:** GET
-
-Example endpoint:
-
-`/images/1001.jpg`
-
-The images are stored in:
-
-`public/images/`
-
-The backend uses Express static middleware to serve these files.
-
-If an image does not exist, the server returns HTTP 404 with a JSON error message.
-
-## Express Middleware
-
-### 1. CORS Middleware
-
-CORS middleware allows the Vue.js frontend to communicate with the Express.js backend.
-
-### 2. JSON Middleware
-
-`express.json()` is used to process JSON request bodies sent by the frontend and Postman.
-
-### 3. Request Logger Middleware
-
-The backend includes custom middleware that logs incoming HTTP requests.
-
-The logger records:
-
-- Request timestamp
-- HTTP method
-- Requested path
+Returns the number of confirmed enrolments for a lesson.
 
 Example:
 
-`2026-11-30T06:53:24.362Z - GET /images/1001.jpg`
+`GET /enrolment/1001`
 
-These logs can be viewed in the Render dashboard.
+The backend counts bookings containing the selected lesson ID.
 
-### 4. Static File Middleware
+Pending bookings are excluded. Historical bookings without a status field are included.
 
-Express static middleware serves lesson images from the `public/images` directory.
+The enrolment count represents recorded bookings, so it may differ from the number of currently unavailable spaces.
 
-A separate middleware function returns a JSON 404 response when an image cannot be found.
+### GET /images/:filename
 
-## Frontend and Backend Communication
+The backend serves lesson images from `public/images/`.
 
-The Vue.js frontend communicates with the backend using JavaScript `fetch()`.
+Example:
 
-### Retrieving Lessons
+`GET /images/1001.jpg`
 
-The frontend sends a GET request to `/lessons`.
+If an image does not exist, the backend returns HTTP 404.
 
-The backend retrieves lessons from MongoDB Atlas and returns the data as JSON.
+## 5. Booking Validation
 
-### Creating Bookings
+The backend validates all booking requests.
 
-The frontend sends a POST request to `/orders`.
+**Customer name:** Letters and spaces only.
 
-The backend validates the booking, updates availability and saves the order.
+**Phone number:** Digits only.
 
-After a successful booking, the frontend requests the latest lessons to display the updated availability.
+**Lesson IDs:** Must be valid positive integers in a nonempty array.
 
-### Updating Lesson Information
+The backend rejects invalid requests and prevents bookings that exceed available spaces.
 
-The administrator-protected PUT endpoint supports changing lesson information and setting an exact number of available spaces.
+Common HTTP responses include:
 
-Administrative updates are tested using Postman.
+- 200 — Successful request.
+- 201 — Booking created.
+- 400 — Invalid information.
+- 401 — Unauthorized request.
+- 404 — Resource not found.
+- 409 — Booking conflict or insufficient spaces.
+- 410 — Booking confirmation expired.
+- 500 — Server error.
 
-## Postman API Testing
+## 6. Express Middleware
 
-The backend has been tested using Postman.
+The backend uses:
 
-The exported Postman collection is stored in:
+**CORS:** Allows the frontend to communicate with the backend.
 
-`postman/Learnhub_Postman_collection.json`
+**express.json():** Reads JSON request bodies.
 
-### Postman Requests
+**Request Logger:** Displays the date, HTTP method and requested path.
 
-The collection contains requests for:
+**express.static():** Serves lesson images.
 
-1. Get All Lessons.
-2. Backend Status.
-3. Create Bookings.
-4. Update Lesson Availability.
-5. Invalid Booking Test.
-6. Overbooking Prevention Test.
-7. Lesson Image.
-8. Missing Image Test.
+## 7. Project Structure
 
-### Test Results
+The backend repository includes:
 
-The following functionality has been tested:
-
-- Successfully retrieving lessons.
-- Checking backend availability.
-- Creating customer bookings.
-- Rejecting invalid booking information.
-- Preventing overbooking.
-- Updating lesson information.
-- Setting exact available spaces.
-- Retrieving lesson images.
-- Returning 404 for missing images.
-
-The administrator request uses the Postman variable `{{adminApiKey}}`.
-
-The actual administrator key must be configured privately in Postman and must not be included in the exported collection.
-
-## Project Structure
-
-**cst3144-backend/**
-
-- `server.js` — Main Express.js backend application.
-- `Teachers.js` — Script used to populate teacher information.
-- `seedLessons.js` — Script for seeding lesson data.
-- `package.json` — Project configuration and dependencies.
-- `package-lock.json` — Dependency lockfile.
-- `.gitignore` — Specifies files excluded from Git.
+- `server.js` — Main Express application and API routes.
+- `seedLessons.js` — Inserts the initial lessons into an empty collection.
+- `teachers.js` — Adds teacher names to existing lessons.
+- `package.json` — Project settings and dependencies.
+- `package-lock.json` — Dependency versions.
 - `README.md` — Backend documentation.
+- `.gitignore` — Excludes private and unnecessary files.
+- `public/images/` — Lesson images.
+- `postman/` — Postman collection for API testing.
 
-**public/images/**
+The private `.env` file is used locally and is not committed to GitHub.
 
-Contains the 10 lesson images:
-
-- 1001.jpg
-- 1002.jpg
-- 1003.jpg
-- 1004.jpg
-- 1005.jpg
-- 1006.jpg
-- 1007.jpg
-- 1008.jpg
-- 1009.jpg
-- 1010.jpg
-
-**postman/**
-
-Contains:
-
-- `Learnhub_Postman_collection.json`
-
-## Environment Variables
-
-The backend uses environment variables to store configuration information.
+## 8. Environment Variables
 
 Required variables:
 
-- `MONGODB_URI`
-- `DB_NAME`
-- `ADMIN_API_KEY`
+- `MONGODB_URI` — MongoDB Atlas connection string.
+- `DB_NAME` — Database name.
+- `ADMIN_API_KEY` — Administrator authentication key.
 
 Optional variable:
 
-- `PORT`
+- `PORT` — Server port.
 
-The `.env` file is used for local configuration and must remain private.
+These values are configured privately in the local environment or Render.
 
-It must not be uploaded to GitHub or included in the coursework submission.
+## 9. Running the Backend Locally
 
-## Running the Backend Locally
+1. Clone the backend repository.
+2. Open the folder in Visual Studio Code.
+3. Install dependencies using `npm install`.
+4. Configure the private `.env` file.
+5. Run `npm start`.
+6. Open `http://localhost:3000/lessons` to retrieve lessons.
 
-1. Clone or download the backend GitHub repository.
-2. Open the project folder in Visual Studio Code.
-3. Open a terminal in the backend directory.
-4. Install dependencies using `npm install`.
-5. Create and configure the private `.env` file.
-6. Start the application using `npm start`.
-7. Open `http://localhost:3000` to check the server.
-8. Open `http://localhost:3000/lessons` to retrieve lesson information.
+Use the separate test database when performing booking tests so production data is not affected.
 
-The backend connects to MongoDB Atlas using the configured connection string.
+## 10. Deployment
 
-## Deployment
+The backend is deployed as a Node.js Web Service on Render.
 
-The backend is hosted on Render.
+Render installs dependencies and starts the Express server.
 
-The deployed application uses Node.js and Express.js.
+The backend connects to MongoDB Atlas using environment variables.
 
-Render environment variables provide the MongoDB connection string, database name and administrator API key.
+The frontend is hosted separately on GitHub Pages.
 
-The frontend is hosted separately using GitHub Pages.
+## 11. Security
 
-## Security
-
-The backend implements the following security measures:
+The backend uses several protections:
 
 - MongoDB credentials are stored in environment variables.
-- Administrator-only routes require authentication.
-- Booking information is validated.
-- Lesson availability is checked before bookings are completed.
-- MongoDB transactions help prevent inconsistent booking records.
-- Overbooking is prevented.
-- Invalid requests return appropriate HTTP error responses.
-- Sensitive credentials are excluded from GitHub.
+- Administrator updates require an API key.
+- Customer information is validated.
+- Lesson availability is checked before bookings.
+- MongoDB transactions protect multi-lesson booking updates.
+- Confirmation tokens authorize pending bookings.
+- Repeated confirmation of the same booking does not deduct spaces again.
+- Booking confirmation tokens expire after 15 minutes.
 
-## Testing and Verification
+The current frontend stores pending booking information in browser memory. Refreshing the page during an unfinished booking can interrupt confirmation recovery.
 
-The backend has been tested through:
+## 12. Testing
 
-- Postman requests.
-- Local Express.js server testing.
-- Render deployment testing.
-- MongoDB Atlas integration.
-- Frontend booking submissions.
-- HTTP request logging.
-- Lesson image requests.
+The following backend tests have been performed:
 
-The frontend has successfully submitted bookings through the deployed backend.
+- Retrieving all 10 lessons.
+- Retrieving teacher information.
+- Searching lessons using Express.
+- Retrieving enrolment counts.
+- Creating single-lesson bookings.
+- Creating multiple-lesson bookings.
+- Updating available spaces.
+- Rejecting overbooking.
+- Rejecting invalid confirmation tokens.
+- Preventing double deductions.
+- Rejecting unauthorized administrator updates.
+- Accepting authorized administrator updates.
+- Connecting the backend to MongoDB Atlas.
+- Deploying the backend on Render.
 
-The backend successfully stores booking information in MongoDB Atlas and updates available spaces.
+Booking and administrator tests were performed against the separate test database.
 
-## Coursework Information
+The production backend was verified using read-only API requests.
+
+## 13. Postman Collection
+
+The Postman collection is stored in:
+
+`postman/Learnhub_Postman_collection.json`
+
+It is used to test backend endpoints.
+
+The collection must use the current Render URL and include the updated booking and enrolment endpoints.
+
+Private administrator keys must not be included in the exported collection.
+
+## 14. Coursework Information
 
 **Module:** CST3144 — Full Stack Development
 
@@ -499,10 +365,14 @@ The backend successfully stores booking information in MongoDB Atlas and updates
 
 **Application Name:** LearnHub
 
+**Student Number:** M01013276
+
 **Backend Framework:** Express.js
 
 **Runtime:** Node.js
 
 **Database:** MongoDB Atlas
 
-**Hosting Platform:** Render
+**Backend Hosting:** Render
+
+**Frontend Hosting:** GitHub Pages
