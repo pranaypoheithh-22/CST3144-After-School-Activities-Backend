@@ -1,216 +1,481 @@
+
 {
   "info": {
     "_postman_id": "e185175e-7b7c-4386-8cc9-6d6ef5e92f54",
-    "name": "My Collection",
-    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "50756976",
-    "_collection_link": "https://go.postman.co/collection/50756976-e185175e-7b7c-4386-8cc9-6d6ef5e92f54?source=collection_link"
+    "name": "LearnHub - CST3144 Backend API",
+    "description": "CST3144 LearnHub REST API. Live GET requests use {{baseUrl}}. Booking and admin requests use {{testBaseUrl}} with the CST3144_PUT_TEST database. Set bookingId, confirmationToken and adminApiKey in a private Postman environment. Do not export secrets.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Get All Lessons",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/lessons",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "lessons"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Backend Status",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            ""
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Create Bookings",
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"name\": \"Test Student\",\r\n  \"phone\": \"51234567\",\r\n  \"lessonIds\": [1003]\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+      "name": "1 - Read-only LIVE API tests",
+      "item": [
+        {
+          "name": "Backend Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
             }
-          }
-        },
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/orders",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "orders"
           ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Update Lesson Availability",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "x-admin-key",
-            "value": "{{adminApiKey}}"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"teacher\": \"Aisha Khan\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        },
+        {
+          "name": "Get All Lessons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/lessons"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
             }
-          }
-        },
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/lessons/1003",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "lessons",
-            "1003"
           ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Invalid Booking Test",
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"name\": \"\",\r\n  \"phone\": \"abc\",\r\n  \"lessonIds\": []\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        },
+        {
+          "name": "Backend Search - Science",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/lessons?search=Science"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
             }
-          }
-        },
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/orders",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "orders"
           ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Overbooking Prevention Test",
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"name\": \"Test Student\",\r\n  \"phone\": \"51234567\",\r\n  \"lessonIds\": [\r\n    1003, 1003, 1003, 1003, 1003,\r\n    1003, 1003, 1003, 1003, 1003,\r\n    1003\r\n  ]\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        },
+        {
+          "name": "Get Enrolment - Art",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/enrolment/1001"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
             }
-          }
+          ]
         },
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/orders",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "orders"
+        {
+          "name": "Lesson Image",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/images/1001.jpg"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Image Test",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/images/not-found.png"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
           ]
         }
-      },
-      "response": []
+      ]
     },
     {
-      "name": "Lesson Image",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/images/1001.jpg",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "images",
-            "1001.jpg"
+      "name": "2 - Bookings - LOCAL TEST DATABASE ONLY",
+      "item": [
+        {
+          "name": "Prepare Booking - POST two-step",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"phone\": \"51234567\",\n  \"lessonIds\": [1003],\n  \"bookingFlow\": \"two-step\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const booking = pm.response.json();",
+                  "  pm.test('Booking is pending', () => pm.expect(booking.status).to.equal('pending'));",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set('bookingId', booking.orderId);",
+                  "    pm.environment.set('confirmationToken', booking.confirmationToken);",
+                  "  } else {",
+                  "    console.warn('Select a private Postman environment first.');",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm Booking - PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/lessons/1003",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"confirm-booking\",\n  \"bookingId\": \"{{bookingId}}\",\n  \"confirmationToken\": \"{{confirmationToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Booking confirmed', () => pm.expect(pm.response.json().status).to.equal('confirmed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeat Confirmation - PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/lessons/1003",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"confirm-booking\",\n  \"bookingId\": \"{{bookingId}}\",\n  \"confirmationToken\": \"{{confirmationToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Already confirmed', () => pm.expect(pm.response.json().message).to.equal('Booking already confirmed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Bookings - Legacy POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"phone\": \"51234567\",\n  \"lessonIds\": [1003]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
           ]
         }
-      },
-      "response": []
+      ]
     },
     {
-      "name": "Missing Image Test",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "https://cst3144-after-school-activities-backend.onrender.com/images/not-found.png",
-          "protocol": "https",
-          "host": [
-            "cst3144-after-school-activities-backend",
-            "onrender",
-            "com"
-          ],
-          "path": [
-            "images",
-            "not-found.png"
+      "name": "3 - Validation and Admin - LOCAL TEST DATABASE ONLY",
+      "item": [
+        {
+          "name": "Invalid Booking Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"abc\",\n  \"lessonIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Overbooking Prevention Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"phone\": \"51234567\",\n  \"lessonIds\": [1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003],\n  \"bookingFlow\": \"two-step\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Confirmation Token Test",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/lessons/1003",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"confirm-booking\",\n  \"bookingId\": \"{{bookingId}}\",\n  \"confirmationToken\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unauthorized Admin Update Test",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{testBaseUrl}}/lessons/1002",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spaces\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Lesson - Admin TEST ONLY",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-admin-key",
+                "value": "{{adminApiKey}}"
+              }
+            ],
+            "url": "{{testBaseUrl}}/lessons/1003",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teacher\": \"Aisha Khan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
           ]
         }
-      },
-      "response": []
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://m01013276-learnhub-cst3144-qikr.onrender.com",
+      "type": "string"
+    },
+    {
+      "key": "testBaseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
     }
   ]
 }
